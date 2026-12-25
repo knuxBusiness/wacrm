@@ -114,6 +114,10 @@ export async function generateOpenAiCompatible(
 
   if (!deliverable) throw blockedUrlError()
 
+  const isGeminiThinkingModel =
+    normalizeHost(new URL(endpoint).hostname) === 'generativelanguage.googleapis.com' &&
+    model.trim().toLowerCase().startsWith('gemini-')
+
   let res: Response
   try {
     res = await pinnedFetch(endpoint, {
@@ -127,6 +131,11 @@ export async function generateOpenAiCompatible(
         model,
         messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
         max_tokens: MAX_OUTPUT_TOKENS,
+        // Gemini 2.5+/3.5+ models run deep internal thinking by default,
+        // adding several seconds of latency to short CRM replies. Bound
+        // reasoning effort on Gemini models while leaving Gemma and
+        // other OpenAI-compatible providers untouched.
+        ...(isGeminiThinkingModel ? { reasoning_effort: 'low' } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     }, { allowPrivateHosts: allowedPrivateHosts() })

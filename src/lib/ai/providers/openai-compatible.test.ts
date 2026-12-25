@@ -159,4 +159,50 @@ describe('generateOpenAiCompatible', () => {
 
     expect(fetchMock.mock.calls[0][1].redirect).toBe('manual')
   })
+
+  it('sets reasoning_effort="low" for Gemini endpoints and omits it for other hosts', async () => {
+    const okJson = () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'OK' } }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    const fetchMock = vi.fn().mockImplementation(async () => okJson())
+    vi.stubGlobal('fetch', fetchMock)
+
+    await generateOpenAiCompatible({
+      apiKey: 'AIza-test',
+      model: 'gemini-3.5-flash-lite',
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+      timeoutMs: 1000,
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    })
+    const geminiBody = JSON.parse(fetchMock.mock.calls[0][1].body as string)
+    expect(geminiBody.reasoning_effort).toBe('low')
+
+    await generateOpenAiCompatible({
+      apiKey: 'test-key',
+      model: 'llama3.2',
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+      timeoutMs: 1000,
+      baseUrl: 'https://8.8.8.8/v1',
+    })
+    const otherBody = JSON.parse(fetchMock.mock.calls[1][1].body as string)
+    expect(otherBody).not.toHaveProperty('reasoning_effort')
+
+    await generateOpenAiCompatible({
+      apiKey: 'AIza-test',
+      model: 'gemma-4-26b-a4b-it',
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+      timeoutMs: 1000,
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    })
+    const gemmaBody = JSON.parse(fetchMock.mock.calls[2][1].body as string)
+    expect(gemmaBody).not.toHaveProperty('reasoning_effort')
+  })
 })
