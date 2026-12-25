@@ -25,6 +25,7 @@ import {
   extractTemplateVariables,
   extractVariableIndices,
 } from "@/lib/whatsapp/template-validators";
+import { WhatsAppTemplateLivePreview } from "@/components/whatsapp/template-live-preview";
 import { useTranslations } from "next-intl";
 
 export interface TemplateSendValues {
@@ -37,14 +38,6 @@ interface TemplatePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (template: MessageTemplate, values: TemplateSendValues) => void;
-}
-
-function renderBodyPreview(body: string, params: string[]): string {
-  const keys = extractTemplateVariables(body);
-  return body.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (match, key: string) => {
-    const value = params[keys.indexOf(key)];
-    return value && value.trim().length > 0 ? value : match;
-  });
 }
 
 interface UrlButtonSlot {
@@ -195,7 +188,13 @@ export function TemplatePicker({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="border-border bg-popover sm:max-w-lg">
+      <DialogContent
+        className={
+          selected
+            ? "border-border bg-popover sm:max-w-3xl max-h-[90vh] overflow-y-auto"
+            : "border-border bg-popover sm:max-w-lg"
+        }
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-popover-foreground">
             <LayoutTemplate className="h-4 w-4 text-primary" />
@@ -255,67 +254,69 @@ export function TemplatePicker({
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            <div className="rounded-md border border-border bg-background/50 p-3">
-              <p className="mb-1 text-xs text-muted-foreground">{t("preview")}</p>
-              <p className="whitespace-pre-wrap text-sm text-popover-foreground">
-                {renderBodyPreview(selected.body_text, params)}
-              </p>
-              {selected.footer_text && (
-                <p className="mt-2 text-xs italic text-muted-foreground">
-                  {selected.footer_text}
-                </p>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_310px] md:items-start">
+            <div className="space-y-3 min-w-0">
+              {slots?.headerVar && (
+                <div className="space-y-1">
+                  <Label className="text-xs text-popover-foreground">
+                    {t("headerVarLabel", { var: `{{${slots.headerVar}}}` })}
+                  </Label>
+                  <Input
+                    value={headerText}
+                    onChange={(e) => setHeaderText(e.target.value)}
+                    placeholder={t("headerValuePlaceholder")}
+                  />
+                </div>
               )}
+              {slots?.bodyVars.map((v, i) => (
+                <div key={v} className="space-y-1">
+                  <Label className="text-xs text-popover-foreground">{t("bodyVarLabel", { var: `{{${v}}}` })}</Label>
+                  <Input
+                    value={params[i] ?? ""}
+                    onChange={(e) => {
+                      const next = [...params];
+                      next[i] = e.target.value;
+                      setParams(next);
+                    }}
+                    placeholder={t("bodyValuePlaceholder", { val: `{{${v}}}` })}
+                  />
+                </div>
+              ))}
+              {slots?.urlButtonSlots.map((slot) => (
+                <div key={slot.index} className="space-y-1">
+                  <Label className="text-xs text-popover-foreground">
+                    {t("urlButtonVarLabel", { text: slot.text, var: "{{1}}" })}
+                  </Label>
+                  <Input
+                    value={buttonParams[slot.index] ?? ""}
+                    onChange={(e) =>
+                      setButtonParams((prev) => ({
+                        ...prev,
+                        [slot.index]: e.target.value,
+                      }))
+                    }
+                    placeholder={t("urlSuffixValuePlaceholder")}
+                  />
+                  <p className="text-[10px] text-muted-foreground break-all">
+                    {t("finalUrl", { url: slot.url.replace(/\{\{1\}\}/g, buttonParams[slot.index] || "{{1}}") })}
+                  </p>
+                </div>
+              ))}
             </div>
-            {slots?.headerVar && (
-              <div className="space-y-1">
-                <Label className="text-xs text-popover-foreground">
-                  {t("headerVarLabel", { var: `{{${slots.headerVar}}}` })}
-                </Label>
-                <Input
-                  value={headerText}
-                  onChange={(e) => setHeaderText(e.target.value)}
-                  placeholder={t("headerValuePlaceholder")}
-                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
-                />
-              </div>
-            )}
-            {slots?.bodyVars.map((v, i) => (
-              <div key={v} className="space-y-1">
-                <Label className="text-xs text-popover-foreground">{t("bodyVarLabel", { var: `{{${v}}}` })}</Label>
-                <Input
-                  value={params[i] ?? ""}
-                  onChange={(e) => {
-                    const next = [...params];
-                    next[i] = e.target.value;
-                    setParams(next);
-                  }}
-                  placeholder={t("bodyValuePlaceholder", { val: `{{${v}}}` })}
-                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
-                />
-              </div>
-            ))}
-            {slots?.urlButtonSlots.map((slot) => (
-              <div key={slot.index} className="space-y-1">
-                <Label className="text-xs text-popover-foreground">
-                  {t("urlButtonVarLabel", { text: slot.text, var: "{{1}}" })}
-                </Label>
-                <Input
-                  value={buttonParams[slot.index] ?? ""}
-                  onChange={(e) =>
-                    setButtonParams((prev) => ({
-                      ...prev,
-                      [slot.index]: e.target.value,
-                    }))
-                  }
-                  placeholder={t("urlSuffixValuePlaceholder")}
-                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
-                />
-                <p className="text-[10px] text-muted-foreground break-all">
-                  {t("finalUrl", { url: slot.url.replace(/\{\{1\}\}/g, buttonParams[slot.index] || "{{1}}") })}
-                </p>
-              </div>
-            ))}
+
+            <WhatsAppTemplateLivePreview
+              name={selected.name}
+              category={selected.category}
+              language={selected.language}
+              headerType={selected.header_type ?? "none"}
+              headerText={selected.header_content}
+              headerMediaUrl={selected.header_media_url}
+              headerSamples={headerText.trim() ? [headerText.trim()] : []}
+              bodyText={selected.body_text}
+              bodySamples={params}
+              footerText={selected.footer_text}
+              buttons={selected.buttons ?? []}
+            />
           </div>
         )}
 

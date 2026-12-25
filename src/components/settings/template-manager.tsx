@@ -12,7 +12,9 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  Eye,
 } from 'lucide-react';
+import { WhatsAppTemplateLivePreview } from '@/components/whatsapp/template-live-preview';
 import { createClient } from '@/lib/supabase/client';
 import {
   uploadAccountMedia,
@@ -158,12 +160,15 @@ export function TemplateManager() {
   // doesn't take the template off Meta as well as locally.
   const [templateToDelete, setTemplateToDelete] =
     useState<MessageTemplate | null>(null);
+  const [previewTemplate, setPreviewTemplate] =
+    useState<MessageTemplate | null>(null);
   // Header-media upload (image #230; video/document #562). Uploads to the
   // account-scoped chat-media bucket and stores the URL in
   // header_media_url; the submit route turns that into a Meta
   // Resumable-Upload handle.
   const [uploadingHeader, setUploadingHeader] = useState(false);
   const headerFileRef = useRef<HTMLInputElement>(null);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Body variable indices — `[1, 2, 3]` for "{{1}} {{2}} {{3}}". We
   // re-run the extractor on every render to keep the sample-value rows
@@ -455,6 +460,27 @@ export function TemplateManager() {
     }));
   }
 
+  function insertNextBodyVariable() {
+    const indices = extractVariableIndices(form.body_text);
+    const nextIdx = (indices[indices.length - 1] ?? 0) + 1;
+    const token = `{{${nextIdx}}}`;
+    const el = bodyTextareaRef.current;
+    if (!el) {
+      setForm((prev) => ({ ...prev, body_text: `${prev.body_text}${token}` }));
+      return;
+    }
+    const start = el.selectionStart ?? form.body_text.length;
+    const end = el.selectionEnd ?? form.body_text.length;
+    const nextBody =
+      form.body_text.slice(0, start) + token + form.body_text.slice(end);
+    setForm((prev) => ({ ...prev, body_text: nextBody }));
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + token.length;
+      el.setSelectionRange(pos, pos);
+    });
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -599,6 +625,20 @@ export function TemplateManager() {
                         {template.footer_text}
                       </p>
                     )}
+                    {(template.header_type || (template.buttons && template.buttons.length > 0)) && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {template.header_type && (
+                          <span className="rounded-md border border-border/80 bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+                            {template.header_type}
+                          </span>
+                        )}
+                        {template.buttons && template.buttons.length > 0 && (
+                          <span className="rounded-md border border-border/80 bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            {template.buttons.length} {template.buttons.length === 1 ? 'button' : 'buttons'}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {(template.rejection_reason || template.submission_error) && (
                       <div className="flex items-start gap-1.5 text-xs text-red-400 bg-red-950/20 border border-red-900/40 rounded px-2 py-1.5">
                         <AlertCircle className="size-3.5 mt-0.5 shrink-0" />
@@ -609,6 +649,16 @@ export function TemplateManager() {
                     )}
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setPreviewTemplate(template)}
+                      title="Preview template"
+                      aria-label="Preview template"
+                      className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 w-8"
+                    >
+                      <Eye className="size-4" />
+                    </Button>
                     {statusKey === 'APPROVED' && (
                       <Button
                         variant="ghost"
@@ -676,7 +726,7 @@ export function TemplateManager() {
           }
         }}
       >
-        <DialogContent className="bg-popover border-border sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-popover border-border sm:max-w-5xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-popover-foreground">
               {editingId ? t('dialogEditTitle') : t('dialogNewTitle')}
@@ -689,13 +739,14 @@ export function TemplateManager() {
           </DialogHeader>
 
           {form.category === 'Authentication' && (
-            <div className="flex items-start gap-2 rounded border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-300">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
               <AlertCircle className="size-4 mt-0.5 shrink-0" />
               <p>{t.rich('authWarning', { bold: (chunks) => <strong>{chunks}</strong> })}</p>
             </div>
           )}
 
-          <div className="space-y-4 py-2">
+          <div className="grid grid-cols-1 gap-6 py-2 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+          <div className="space-y-4 min-w-0">
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('templateName')}</Label>
               <Input
@@ -817,17 +868,22 @@ export function TemplateManager() {
 
               {form.header_format === 'text' && (
                 <div className="space-y-2 mt-2">
-                  <Input
-                    id="template-header-text"
-                    aria-label={t('headerTextLabel')}
-                    placeholder={t.raw('headerTextPlaceholder')}
-                    value={form.header_content}
-                    onChange={(e) =>
-                      setForm({ ...form, header_content: e.target.value })
-                    }
-                    maxLength={TEMPLATE_LIMITS.headerTextMaxLength}
-                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="template-header-text"
+                      aria-label={t('headerTextLabel')}
+                      placeholder={t.raw('headerTextPlaceholder')}
+                      value={form.header_content}
+                      onChange={(e) =>
+                        setForm({ ...form, header_content: e.target.value })
+                      }
+                      maxLength={TEMPLATE_LIMITS.headerTextMaxLength}
+                      className="pr-14"
+                    />
+                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground tabular-nums">
+                      {form.header_content.length}/{TEMPLATE_LIMITS.headerTextMaxLength}
+                    </span>
+                  </div>
                   {headerVarCount > 0 && (
                     <Input
                       id="template-header-sample"
@@ -837,7 +893,6 @@ export function TemplateManager() {
                       onChange={(e) =>
                         setForm({ ...form, header_sample: e.target.value })
                       }
-                      className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
                     />
                   )}
                 </div>
@@ -907,8 +962,26 @@ export function TemplateManager() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('bodyText')}</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-muted-foreground">{t('bodyText')}</Label>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={insertNextBodyVariable}
+                    className="h-6 text-[11px]"
+                  >
+                    <Plus className="size-3" />
+                    {`{{${(extractVariableIndices(form.body_text).slice(-1)[0] ?? 0) + 1}}}`}
+                  </Button>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                    {form.body_text.length}/{TEMPLATE_LIMITS.bodyMaxLength}
+                  </span>
+                </div>
+              </div>
               <Textarea
+                ref={bodyTextareaRef}
                 placeholder={t.raw('bodyPlaceholder')}
                 value={form.body_text}
                 onChange={(e) =>
@@ -916,7 +989,7 @@ export function TemplateManager() {
                 }
                 rows={4}
                 maxLength={TEMPLATE_LIMITS.bodyMaxLength}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground resize-none"
+                className="resize-none"
               />
               <p className="text-[11px] text-muted-foreground">
                 {t.raw('bodyHint')}
@@ -950,7 +1023,12 @@ export function TemplateManager() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('footer')}</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-muted-foreground">{t('footer')}</Label>
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  {form.footer_text.length}/{TEMPLATE_LIMITS.footerMaxLength}
+                </span>
+              </div>
               <Input
                 placeholder={t('footerPlaceholder')}
                 value={form.footer_text}
@@ -958,7 +1036,6 @@ export function TemplateManager() {
                   setForm({ ...form, footer_text: e.target.value })
                 }
                 maxLength={TEMPLATE_LIMITS.footerMaxLength}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
 
@@ -1097,6 +1174,23 @@ export function TemplateManager() {
             </div>
           </div>
 
+          <div className="lg:sticky lg:top-0">
+            <WhatsAppTemplateLivePreview
+              name={form.name}
+              category={categoryLabel(form.category)}
+              language={form.language}
+              headerType={form.header_format}
+              headerText={form.header_content}
+              headerMediaUrl={form.header_media_url}
+              headerSamples={form.header_sample ? [form.header_sample] : []}
+              bodyText={form.body_text}
+              bodySamples={form.body_samples}
+              footerText={form.footer_text}
+              buttons={form.buttons}
+            />
+          </div>
+          </div>
+
           <DialogFooter className="bg-popover border-border">
             <Button
               variant="outline"
@@ -1122,6 +1216,42 @@ export function TemplateManager() {
               )}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Read-only live preview dialog for any existing template */}
+      <Dialog
+        open={previewTemplate !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreviewTemplate(null);
+        }}
+      >
+        <DialogContent className="bg-popover border-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-popover-foreground">
+              {previewTemplate?.name}
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              {previewTemplate
+                ? `${categoryLabel(previewTemplate.category)} · ${previewTemplate.language || 'en_US'}`
+                : ''}
+            </DialogDescription>
+          </DialogHeader>
+          {previewTemplate && (
+            <WhatsAppTemplateLivePreview
+              name={previewTemplate.name}
+              category={categoryLabel(previewTemplate.category)}
+              language={previewTemplate.language}
+              headerType={previewTemplate.header_type ?? 'none'}
+              headerText={previewTemplate.header_content}
+              headerMediaUrl={previewTemplate.header_media_url}
+              headerSamples={previewTemplate.sample_values?.header ?? []}
+              bodyText={previewTemplate.body_text}
+              bodySamples={previewTemplate.sample_values?.body ?? []}
+              footerText={previewTemplate.footer_text}
+              buttons={previewTemplate.buttons ?? []}
+            />
+          )}
         </DialogContent>
       </Dialog>
 

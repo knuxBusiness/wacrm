@@ -21,6 +21,7 @@ import {
 } from '@/lib/whatsapp/meta-error-explain'
 import {
   appSubscriptionState,
+  describeSamePhoneAndWabaId,
   describeWabaPhoneMismatch,
   isNumericMetaId,
   phoneNumberBelongsToWaba,
@@ -264,6 +265,15 @@ export async function POST(request: Request) {
         {
           error:
             t('whatsappConfig.wabaIdDigits'),
+          field: 'waba_id',
+        },
+        { status: 400 }
+      )
+    }
+    if (waba_id && waba_id === phone_number_id) {
+      return NextResponse.json(
+        {
+          error: describeSamePhoneAndWabaId(phone_number_id),
           field: 'waba_id',
         },
         { status: 400 }

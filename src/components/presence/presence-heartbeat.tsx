@@ -36,6 +36,7 @@ export function PresenceHeartbeat() {
     const supabase = createClient();
     let cancelled = false;
     let lastBeatAt = 0;
+    let loggedFailure = false;
     lastActivityRef.current = Date.now();
 
     const markActive = () => {
@@ -50,19 +51,46 @@ export function PresenceHeartbeat() {
 
     const beat = async () => {
       if (cancelled) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       // Coalesce bursts: a tab refocus fires visibilitychange AND focus
       // together, so skip a beat within 1s of the last to avoid two RPCs
       // in the same frame. The 30s interval is never affected.
       const t = Date.now();
       if (t - lastBeatAt < 1_000) return;
       lastBeatAt = t;
-      const { error } = await supabase.rpc("touch_presence", {
-        p_status: currentStatus(),
-      });
-      if (error && !cancelled) {
-        // Non-fatal: presence is best-effort. Log once per failure so a
-        // misconfigured RPC is visible without spamming.
-        console.error("[PresenceHeartbeat] touch_presence failed:", error.message);
+
+      let errorMessage: string | null = null;
+      try {
+        const { error } = await supabase.rpc("touch_presence", {
+          p_status: currentStatus(),
+        });
+        if (error) errorMessage = error.message;
+      } catch (err) {
+        errorMessage = err instanceof Error ? err.message : String(err);
+      }
+
+      if (cancelled) return;
+
+      if (!errorMessage) {
+        loggedFailure = false;
+        return;
+      }
+
+      // Non-fatal: presence is best-effort. Log once per failure streak
+      // so a misconfigured RPC is visible without spamming, and avoid
+      // console.error on transient offline/network fetch blips so Next.js
+      // dev mode doesn't surface them as app errors.
+      if (!loggedFailure) {
+        loggedFailure = true;
+        const isTransientNetwork =
+          /\b(failed to fetch|networkerror|load failed|network request failed)\b/i.test(
+            errorMessage,
+          );
+        if (isTransientNetwork) {
+          console.warn("[PresenceHeartbeat] touch_presence skipped (network):", errorMessage);
+        } else {
+          console.error("[PresenceHeartbeat] touch_presence failed:", errorMessage);
+        }
       }
     };
 

@@ -199,6 +199,16 @@ describe('POST /api/whatsapp/config', () => {
     expect(serviceRole.lookups).toBe(0)
   })
 
+  it('rejects matching phone_number_id and waba_id before calling Meta', async () => {
+    const res = await saveConfig({ phone_number_id: '111222333', waba_id: '111222333' })
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.field).toBe('waba_id')
+    expect(body.error).toMatch(/cannot both be 111222333/)
+    expect(metaCallCount()).toBe(0)
+  })
+
   it.each(['admin', 'owner'])('lets the %s role verify, register, subscribe and save', async (role) => {
     callerRole = role
 

@@ -48,7 +48,7 @@ export function KpiRow({
         value={format.number(kpis.newConversations)}
         change={compare(kpis.newConversations, kpis.newConversationsPrevious)}
         comparisonLabel={comparisonLabel}
-        footer={<Sparkline values={seriesValues(volume.series, 'newConversations')} />}
+        footer={<Sparkline values={seriesValues(volume.series, 'newConversations')} color="violet" />}
       />
       <KpiTile
         title={t('medianReply')}
@@ -64,7 +64,7 @@ export function KpiRow({
         value={format.number(kpis.resolved)}
         change={compare(kpis.resolved, kpis.resolvedPrevious)}
         comparisonLabel={comparisonLabel}
-        footer={<Sparkline values={seriesValues(volume.series, 'resolved')} />}
+        footer={<Sparkline values={seriesValues(volume.series, 'resolved')} color="emerald" />}
       />
       <KpiTile
         title={t('dealsWon')}
@@ -73,7 +73,7 @@ export function KpiRow({
         unit={formatCurrency(kpis.dealsWonValue, currency)}
         change={compare(kpis.dealsWon, kpis.dealsWonPrevious)}
         comparisonLabel={comparisonLabel}
-        footer={<Sparkline values={seriesValues(volume.series, 'dealsWon')} />}
+        footer={<Sparkline values={seriesValues(volume.series, 'dealsWon')} color="amber" />}
       />
       <KpiTile
         title={t('readRate')}

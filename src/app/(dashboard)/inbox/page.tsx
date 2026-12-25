@@ -649,6 +649,7 @@ function InboxPageInner() {
             onConversationsLoaded={handleConversationsLoaded}
             resyncToken={resyncToken}
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
+            initialSearch={searchParams.get("q") ?? ""}
             onNewConversation={handleOpenNewConversation}
           />
         </div>

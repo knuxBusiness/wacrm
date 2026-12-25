@@ -118,6 +118,30 @@ describe("explainMetaError — wrong object ids", () => {
     );
     expect(x.field).toBe("pin");
   });
+
+  it("explains (#100) Tried accessing nonexisting field (phone_numbers) as a wrong WABA ID", () => {
+    const x = explainMetaError(
+      metaErr({ code: 100, message: "(#100) Tried accessing nonexisting field (phone_numbers)" }),
+      "waba_phone_numbers",
+      { wabaId: "123456" },
+    );
+    expect(x.field).toBe("waba_id");
+    expect(x.side).toBe("user");
+    expect(x.httpStatus).toBe(400);
+    expect(x.summary).toMatch(/WhatsApp Business Account ID 123456 is not a WhatsApp Business Account/);
+  });
+
+  it("explains (#100) Tried accessing nonexisting field on verify_number as a wrong Phone Number ID", () => {
+    const x = explainMetaError(
+      metaErr({ code: 100, message: "(#100) Tried accessing nonexisting field (display_phone_number)" }),
+      "verify_number",
+      { phoneNumberId: "999888" },
+    );
+    expect(x.field).toBe("phone_number_id");
+    expect(x.side).toBe("user");
+    expect(x.httpStatus).toBe(400);
+    expect(x.summary).toMatch(/Phone Number ID 999888 is not a WhatsApp Phone Number ID/);
+  });
 });
 
 describe("explainMetaError — registration and PIN", () => {

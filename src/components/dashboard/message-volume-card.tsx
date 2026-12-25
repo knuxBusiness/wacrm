@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { MessageSquare } from 'lucide-react'
+import { useState, type ComponentType } from 'react'
+import { Activity, BarChart3, Calendar, MessageSquare, Send } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { BarChart } from '@/components/tremor/bar-chart'
@@ -20,6 +20,7 @@ import {
   busiestHours,
   type DashboardOverview,
 } from '@/lib/dashboard/overview'
+import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { Skeleton } from './skeleton'
 
@@ -70,15 +71,28 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-        <CardDescription>{view === 'time' ? t('description') : t('hoursDescription')}</CardDescription>
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+            <BarChart3 className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <CardTitle>{t('title')}</CardTitle>
+            <CardDescription>{view === 'time' ? t('description') : t('hoursDescription')}</CardDescription>
+          </div>
+        </div>
         <CardAction>
           <Tabs value={view} onValueChange={(v) => setView(v as View)}>
             <TabsList>
-              <TabsTrigger value="time" className="px-2.5 text-xs">
+              <TabsTrigger
+                value="time"
+                className="px-2.5 text-xs data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+              >
                 {byHour ? t('byHour') : t('byDay')}
               </TabsTrigger>
-              <TabsTrigger value="hours" className="px-2.5 text-xs">
+              <TabsTrigger
+                value="hours"
+                className="px-2.5 text-xs data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground"
+              >
                 {t('busiestHours')}
               </TabsTrigger>
             </TabsList>
@@ -92,24 +106,45 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
           <EmptyState icon={MessageSquare} title={t('empty')} hint={t('emptyHint')} className="flex-1" />
         ) : (
           <>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap">
+            <dl className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-5">
               {view === 'time' ? (
                 <>
-                  <Stat label={incomingLabel} value={format.number(totalIn)} />
-                  <Stat label={outgoingLabel} value={format.number(totalOut)} />
                   <Stat
+                    icon={MessageSquare}
+                    tone="bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                    label={incomingLabel}
+                    value={format.number(totalIn)}
+                  />
+                  <Stat
+                    icon={Send}
+                    tone="bg-primary-soft text-primary"
+                    label={outgoingLabel}
+                    value={format.number(totalOut)}
+                  />
+                  <Stat
+                    icon={Activity}
+                    tone="bg-cyan-500/12 text-cyan-600 dark:text-cyan-400"
                     label={byHour ? t('perHour') : t('perDay')}
                     value={format.number(totalIn / Math.max(1, series.length), { maximumFractionDigits: 0 })}
                   />
-                  <Stat label={byHour ? t('busiestHour') : t('busiestDay')} value={busiestLabel} />
+                  <Stat
+                    icon={Calendar}
+                    tone="bg-violet-500/12 text-violet-600 dark:text-violet-400"
+                    label={byHour ? t('busiestHour') : t('busiestDay')}
+                    value={busiestLabel}
+                  />
                 </>
               ) : (
                 <>
                   <Stat
+                    icon={Activity}
+                    tone="bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
                     label={t('peakHour')}
                     value={peakHours[0] != null ? hourLabel(peakHours[0]) : t('none')}
                   />
                   <Stat
+                    icon={ClockIconFallback}
+                    tone="bg-primary-soft text-primary"
                     label={t('secondPeak')}
                     value={peakHours[1] != null ? hourLabel(peakHours[1]) : t('none')}
                   />
@@ -122,7 +157,7 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
                 data={timeData}
                 index="label"
                 categories={[incomingLabel, outgoingLabel]}
-                colors={['teal', 'violet']}
+                colors={['emerald', 'violet']}
                 type="stacked"
                 yAxisWidth={36}
                 legendPosition="right"
@@ -134,7 +169,7 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
                 data={hoursData}
                 index="label"
                 categories={[averageLabel]}
-                colors={['teal']}
+                colors={['emerald']}
                 yAxisWidth={36}
                 showLegend={false}
                 valueFormatter={(v) => format.number(v, { maximumFractionDigits: 1 })}
@@ -147,11 +182,28 @@ export function MessageVolumeCard({ data }: { data: DashboardOverview | null }) 
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+const ClockIconFallback = Calendar
+
+function Stat({
+  icon: Icon,
+  tone,
+  label,
+  value,
+}: {
+  icon: ComponentType<{ className?: string }>
+  tone: string
+  label: string
+  value: string
+}) {
   return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-base font-semibold text-foreground tabular-nums">{value}</dd>
+    <div className="flex items-center gap-2.5 rounded-xl bg-muted/45 px-3 py-2">
+      <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', tone)}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <div>
+        <dt className="text-[11px] font-medium text-muted-foreground">{label}</dt>
+        <dd className="text-sm font-bold text-foreground tabular-nums">{value}</dd>
+      </div>
     </div>
   )
 }

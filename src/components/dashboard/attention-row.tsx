@@ -12,44 +12,54 @@ import { FailedMessagesDialog } from './failed-messages-dialog'
 import { Skeleton } from './skeleton'
 import { useFormatDuration } from './use-format-duration'
 
-type Tone = 'critical' | 'warning' | 'serious' | 'calm'
+type Palette = 'violet' | 'amber' | 'emerald' | 'rose'
 
-const TONE_CLASS: Record<Tone, string> = {
-  critical: 'bg-status-critical/12 text-status-critical',
-  warning: 'bg-status-warning/14 text-status-warning',
-  serious: 'bg-status-serious/12 text-status-serious',
-  calm: 'bg-muted text-muted-foreground',
+const CARD_TONE: Record<Palette, { card: string; icon: string }> = {
+  violet: {
+    card: 'border-violet-200/75 bg-violet-50/75 hover:bg-violet-50 dark:border-violet-800/40 dark:bg-violet-950/25 dark:hover:bg-violet-950/40',
+    icon: 'bg-violet-500/12 text-violet-600 dark:text-violet-400',
+  },
+  amber: {
+    card: 'border-amber-200/75 bg-amber-50/75 hover:bg-amber-50 dark:border-amber-800/40 dark:bg-amber-950/25 dark:hover:bg-amber-950/40',
+    icon: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  },
+  emerald: {
+    card: 'border-emerald-200/75 bg-emerald-50/75 hover:bg-emerald-50 dark:border-emerald-800/40 dark:bg-emerald-950/25 dark:hover:bg-emerald-950/40',
+    icon: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+  },
+  rose: {
+    card: 'border-rose-200/75 bg-rose-50/75 hover:bg-rose-50 dark:border-rose-800/40 dark:bg-rose-950/25 dark:hover:bg-rose-950/40',
+    icon: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
+  },
 }
 
-const TILE_CLASS =
-  'group flex w-full items-center gap-3 rounded-xl bg-card px-4 py-3 text-left ring-1 ring-foreground/10 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+const TILE_BASE =
+  'group flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left shadow-[0_1px_2px_0_rgb(15_23_42/0.03)] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
 function TileBody({
   icon: Icon,
-  tone,
+  palette,
   value,
   label,
   meta,
 }: {
   icon: ComponentType<{ className?: string }>
-  tone: Tone
+  palette: Palette
   value: number
   label: string
   meta: ReactNode
 }) {
   return (
     <>
-      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', TONE_CLASS[tone])}>
-        <Icon className="size-4" />
+      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', CARD_TONE[palette].icon)}>
+        <Icon className="size-4.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2">
-          <span className="text-xl leading-none font-semibold text-foreground tabular-nums">{value}</span>
-          <span className="truncate text-sm text-foreground/90">{label}</span>
-        </span>
-        <span className="mt-1 block truncate text-xs text-muted-foreground">{meta}</span>
+        <span className="block text-xl leading-none font-bold text-foreground tabular-nums">{value}</span>
+        <span className="mt-1 block truncate text-[13px] font-semibold text-foreground/90">{label}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{meta}</span>
       </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground/80 transition-transform group-hover:translate-x-0.5" />
     </>
   )
 }
@@ -71,7 +81,7 @@ export function AttentionRow({
     return (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-[66px] rounded-xl" />
+          <Skeleton key={i} className="h-[82px] rounded-2xl" />
         ))}
       </div>
     )
@@ -82,10 +92,10 @@ export function AttentionRow({
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Link href="/inbox?filter=waiting" className={TILE_CLASS}>
+      <Link href="/inbox?filter=waiting" className={cn(TILE_BASE, CARD_TONE.violet.card)}>
         <TileBody
           icon={MessageSquare}
-          tone={a.waitingOverTarget > 0 ? 'critical' : a.waiting > 0 ? 'warning' : 'calm'}
+          palette="violet"
           value={a.waiting}
           label={t('waiting')}
           meta={
@@ -95,28 +105,28 @@ export function AttentionRow({
           }
         />
       </Link>
-      <Link href="/inbox?filter=unassigned" className={TILE_CLASS}>
+      <Link href="/inbox?filter=unassigned" className={cn(TILE_BASE, CARD_TONE.amber.card)}>
         <TileBody
           icon={UserPlus}
-          tone={a.unassigned > 0 ? 'warning' : 'calm'}
+          palette="amber"
           value={a.unassigned}
           label={t('unassigned')}
           meta={t('onlineNow', { count: onlineCount })}
         />
       </Link>
-      <Link href="/inbox?filter=expiring" className={TILE_CLASS}>
+      <Link href="/inbox?filter=expiring" className={cn(TILE_BASE, CARD_TONE.emerald.card)}>
         <TileBody
           icon={Clock}
-          tone={a.windowsClosing > 0 ? 'serious' : 'calm'}
+          palette="emerald"
           value={a.windowsClosing}
           label={t('closing')}
           meta={t('closingMeta')}
         />
       </Link>
-      <button type="button" className={TILE_CLASS} onClick={() => setFailedOpen(true)}>
+      <button type="button" className={cn(TILE_BASE, CARD_TONE.rose.card)} onClick={() => setFailedOpen(true)}>
         <TileBody
           icon={AlertTriangle}
-          tone={a.failed > 0 ? 'critical' : 'calm'}
+          palette="rose"
           value={a.failed}
           label={t('failed')}
           meta={t('failedMeta')}

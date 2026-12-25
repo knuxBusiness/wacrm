@@ -92,32 +92,32 @@
 
 :root,
 html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
+  --background: oklch(0.122 0.008 260);
+  --foreground: oklch(0.975 0.004 260);
+  --card: oklch(0.165 0.009 260);
+  --card-2: oklch(0.192 0.01 260);
+  --card-foreground: oklch(0.975 0.004 260);
   --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
+  --popover-foreground: oklch(0.975 0.004 260);
+  --secondary: oklch(0.205 0.01 260);
+  --secondary-foreground: oklch(0.96 0.004 260);
+  --muted: oklch(0.2 0.01 260);
+  --muted-foreground: oklch(0.65 0.012 260);
+  --accent: oklch(0.215 0.012 260);
+  --accent-foreground: oklch(0.975 0.004 260);
+  --destructive: oklch(0.59 0.235 27);
+  --border: oklch(0.25 0.01 260);
+  --input: oklch(0.265 0.012 260);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
+  --sidebar: oklch(0.142 0.008 260);
+  --sidebar-foreground: oklch(0.975 0.004 260);
+  --sidebar-accent: oklch(0.2 0.01 260);
+  --sidebar-accent-foreground: oklch(0.975 0.004 260);
+  --sidebar-border: oklch(0.235 0.01 260);
   --status-good: #0ca30c;
   --status-warning: #fab219;
   --status-serious: #ec835a;
@@ -125,36 +125,36 @@ html[data-mode="dark"] {
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
+  --background: oklch(0.968 0.012 285);
+  --foreground: oklch(0.2 0.018 275);
   --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
+  --card-2: oklch(0.985 0.008 285);
+  --card-foreground: oklch(0.2 0.018 275);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
+  --popover-foreground: oklch(0.2 0.018 275);
+  --secondary: oklch(0.955 0.014 285);
+  --secondary-foreground: oklch(0.25 0.018 275);
+  --muted: oklch(0.952 0.012 285);
+  --muted-foreground: oklch(0.5 0.018 275);
+  --accent: oklch(0.948 0.018 285);
+  --accent-foreground: oklch(0.22 0.018 275);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
+  --border: oklch(0.916 0.014 285);
+  --input: oklch(0.9 0.015 285);
   --chart-2: oklch(0.6 0.1 260);
   --chart-3: oklch(0.7 0.06 260);
   --chart-4: oklch(0.8 0.04 260);
   --chart-5: oklch(0.87 0.03 260);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --status-good: #0b7f0b;
-  --status-warning: #946100;
-  --status-serious: #c2532a;
-  --status-critical: #c43232;
+  --radius: 0.75rem;
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.2 0.018 275);
+  --sidebar-accent: oklch(0.955 0.018 285);
+  --sidebar-accent-foreground: oklch(0.22 0.018 275);
+  --sidebar-border: oklch(0.922 0.012 285);
+  --status-good: #16a34a;
+  --status-warning: #d97706;
+  --status-serious: #ea580c;
+  --status-critical: #e11d48;
 }
 
 /* ---- ACCENT: primary color ---- */
@@ -233,13 +233,24 @@ html[data-theme="rose"] {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
   body {
     @apply bg-background text-foreground;
   }
+  ::selection {
+    background-color: var(--primary-soft-2);
+    color: var(--foreground);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
   .recharts-cartesian-axis-tick-value {
     fill: var(--muted-foreground);
-  }
-  html {
-    @apply font-sans;
   }
 }

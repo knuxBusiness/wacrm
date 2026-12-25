@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   appSubscriptionState,
+  describeSamePhoneAndWabaId,
   describeWabaPhoneMismatch,
   isNumericMetaId,
   phoneNumberBelongsToWaba,
 } from "./waba-pairing";
+
+describe("describeSamePhoneAndWabaId", () => {
+  it("explains that Phone Number ID and WABA ID cannot match", () => {
+    const msg = describeSamePhoneAndWabaId("12345");
+    expect(msg).toMatch(/12345/);
+    expect(msg).toMatch(/Phone Number ID and WhatsApp Business Account ID cannot both be/);
+  });
+});
 
 describe("isNumericMetaId", () => {
   it("accepts digit strings", () => {

@@ -17,6 +17,14 @@ export function isNumericMetaId(value: unknown): value is string {
   return typeof value === 'string' && /^\d+$/.test(value)
 }
 
+export function describeSamePhoneAndWabaId(sharedId: string): string {
+  return (
+    `Phone Number ID and WhatsApp Business Account ID cannot both be ${sharedId}. ` +
+    'They are two different IDs in Meta → WhatsApp → API Setup — copy the Phone Number ID ' +
+    'into the first field and the WhatsApp Business Account ID into the second.'
+  )
+}
+
 export function phoneNumberBelongsToWaba(
   numbers: readonly WabaPhoneNumber[],
   phoneNumberId: string,

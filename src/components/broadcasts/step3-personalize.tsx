@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl';
 import { extractTemplateVariables } from '@/lib/whatsapp/template-validators';
 import { CONTACT_VARIABLE_FIELDS, contactVariableValue } from '@/lib/broadcast-variables';
 import { isSendableMediaUrl } from '@/lib/storage/media-ref';
+import { WhatsAppTemplateLivePreview } from '@/components/whatsapp/template-live-preview';
 
 type VariableType = 'static' | 'field' | 'custom_field';
 
@@ -180,7 +181,7 @@ export function Step3Personalize({
    * possible. Placeholders keyed by "{{N}}" or "{{name}}" map to
    * variable key "N" / "name".
    */
-  const previewText = useMemo(() => {
+  const previewSamples = useMemo(() => {
     const contact = firstContact ?? {
       ...SAMPLE_CONTACT,
       name: t('personalize.sampleName'),
@@ -190,26 +191,20 @@ export function Step3Personalize({
       ? firstContactCustomValues
       : new Map<string, string>();
 
-    let text = template.body_text;
-    for (const placeholder of placeholders) {
+    return placeholders.map((placeholder) => {
       const key = placeholder.replace(/^\{\{|\}\}$/g, '');
       const mapping = variables[key];
-      let replacement = placeholder;
-
-      if (mapping) {
-        if (mapping.type === 'static' && mapping.value) {
-          replacement = mapping.value;
-        } else if (mapping.type === 'field' && mapping.value) {
-          replacement = contactVariableValue(contact, mapping.value) ?? placeholder;
-        } else if (mapping.type === 'custom_field' && mapping.value) {
-          replacement = customValues.get(mapping.value) || placeholder;
-        }
+      if (!mapping) return '';
+      if (mapping.type === 'static' && mapping.value) return mapping.value;
+      if (mapping.type === 'field' && mapping.value) {
+        return contactVariableValue(contact, mapping.value) ?? '';
       }
-      text = text.replaceAll(placeholder, replacement);
-    }
-    return text;
+      if (mapping.type === 'custom_field' && mapping.value) {
+        return customValues.get(mapping.value) || '';
+      }
+      return '';
+    });
   }, [
-    template.body_text,
     variables,
     placeholders,
     firstContact,
@@ -390,7 +385,7 @@ export function Step3Personalize({
 
       {/* Live Preview — rendered as a WhatsApp-style bubble so the user
           sees approximately what the recipient will see. */}
-      <div className="rounded-xl border border-border bg-card/50 p-4">
+      <div className="rounded-2xl border border-border bg-card/60 p-4">
         <div className="mb-3 flex items-center gap-2">
           <Eye className="h-4 w-4 text-primary" />
           <p className="text-sm font-medium text-foreground">{t('personalize.preview')}</p>
@@ -399,12 +394,20 @@ export function Step3Personalize({
             <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
           )}
         </div>
-        <div className="rounded-lg bg-[#0e1a12] p-3">
-          <div className="ml-auto max-w-[85%] rounded-lg bg-primary/30 px-3 py-2 shadow-sm">
-            <p className="whitespace-pre-wrap text-sm text-primary">
-              {previewText}
-            </p>
-          </div>
+        <div className="max-w-sm">
+          <WhatsAppTemplateLivePreview
+            name={template.name}
+            category={template.category}
+            language={template.language}
+            headerType={template.header_type ?? 'none'}
+            headerText={template.header_content}
+            headerMediaUrl={headerMediaUrl || template.header_media_url}
+            headerSamples={template.sample_values?.header ?? []}
+            bodyText={template.body_text}
+            bodySamples={previewSamples}
+            footerText={template.footer_text}
+            buttons={template.buttons ?? []}
+          />
         </div>
       </div>
 

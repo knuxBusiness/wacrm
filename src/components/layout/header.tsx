@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { LogOut, Menu, Settings as SettingsIcon, User } from "lucide-react";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import { Bell, LogOut, Menu, Search, Settings as SettingsIcon, User } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -47,38 +49,96 @@ import { useTranslations } from "next-intl";
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations("Header");
+  const tInbox = useTranslations("Inbox.conversationList");
   const pathname = usePathname();
+  const router = useRouter();
   const { profile, signOut } = useAuth();
+  const unreadNotifications = useUnreadNotifications();
   const titleKey = getPageTitleKey(pathname);
+  const [quickSearch, setQuickSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const handleQuickSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = quickSearch.trim();
+    router.push(q ? `/inbox?q=${encodeURIComponent(q)}` : "/inbox");
+  };
+
+  const parts = (profile?.full_name ?? "").trim().split(/\s+/).filter(Boolean);
   const initial =
-    profile?.full_name?.charAt(0)?.toUpperCase() ??
-    profile?.email?.charAt(0)?.toUpperCase() ??
-    "U";
+    parts.length >= 2
+      ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+      : (profile?.full_name?.charAt(0)?.toUpperCase() ??
+        profile?.email?.charAt(0)?.toUpperCase() ??
+        "U");
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 lg:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur-md lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         {/* Hamburger — mobile only. 44×44 hit target per Apple HIG. */}
         <button
           type="button"
           onClick={onOpenSidebar}
           aria-label={t("openMenu")}
-          className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground lg:hidden"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
+        <h1 className="truncate text-lg font-bold tracking-tight text-foreground">
           {t(titleKey as string)}
         </h1>
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-2">
-        <ModeToggle />
+      <div className="flex items-center gap-2">
+        <form
+          onSubmit={handleQuickSearchSubmit}
+          className="relative hidden md:flex items-center"
+        >
+          <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted-foreground" />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={quickSearch}
+            onChange={(e) => setQuickSearch(e.target.value)}
+            placeholder={tInbox("searchPlaceholder")}
+            aria-label={tInbox("searchPlaceholder")}
+            className="h-9 w-64 rounded-xl border border-border/80 bg-card pr-8 pl-8.5 text-xs text-foreground shadow-2xs transition-all outline-none placeholder:text-muted-foreground focus:w-76 focus:border-primary/50 focus:ring-3 focus:ring-primary/15 lg:w-72"
+          />
+          <kbd className="pointer-events-none absolute right-2.5 inline-flex h-5 items-center rounded border border-border/80 bg-muted/70 px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+            /
+          </kbd>
+        </form>
+
+        <Link
+          href="/notifications"
+          aria-label={t("notifications")}
+          title={t("notifications")}
+          className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-card text-muted-foreground shadow-2xs transition-colors hover:text-foreground"
+        >
+          <Bell className="h-4 w-4" />
+          {unreadNotifications > 0 && (
+            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-card" />
+          )}
+        </Link>
+
+        <ModeToggle className="h-9 w-9 rounded-xl border border-border/80 bg-card shadow-2xs hover:bg-card hover:text-foreground" />
 
         <DropdownMenu>
         <DropdownMenuTrigger
-          className="flex items-center gap-2 rounded-md px-1 py-1 transition-colors hover:bg-muted/70 focus:bg-muted/70 focus:outline-none data-popup-open:bg-muted/70 sm:gap-3 sm:pl-1 sm:pr-3"
+          className="flex items-center gap-2 rounded-full border border-border/80 bg-card p-0.5 shadow-2xs transition-all hover:border-primary/40 focus:outline-none data-popup-open:border-primary/50"
           aria-label={t("openAccountMenu")}
         >
           <Avatar className="size-8">
@@ -88,13 +148,10 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                 alt={profile.full_name ?? t("defaultAvatar")}
               />
             ) : null}
-            <AvatarFallback className="bg-primary/10 text-sm font-medium text-primary">
+            <AvatarFallback className="bg-primary-soft text-xs font-semibold text-primary">
               {initial}
             </AvatarFallback>
           </Avatar>
-          <span className="hidden text-sm font-medium text-foreground sm:inline">
-            {profile?.full_name ?? t("defaultUser")}
-          </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"

@@ -211,6 +211,27 @@ export function explainMetaError(
     )
   }
 
+  if (code === 100 && /tried accessing nonexisting field/i.test(err.message)) {
+    if (step === 'verify_number') {
+      return build(
+        `${withId(target.noun, target.id)} is not a WhatsApp Phone Number ID ` +
+          `(Meta returned "${err.message}"). Make sure you copied the Phone Number ID — ` +
+          'not the WhatsApp Business Account ID, Meta App ID, or Business Portfolio ID — ' +
+          'from Meta → WhatsApp → API Setup.',
+        'phone_number_id',
+        'user',
+      )
+    }
+    return build(
+      `${withId(target.noun, target.id)} is not a WhatsApp Business Account (WABA) ID ` +
+        `(Meta returned "${err.message}"). You may have pasted a Phone Number ID, Meta App ID, ` +
+        'or Business Portfolio ID instead. Copy the WhatsApp Business Account ID from ' +
+        'Meta → WhatsApp → API Setup.',
+      'waba_id',
+      'user',
+    )
+  }
+
   if (code === 100) {
     if (step === 'register' && /pin/i.test(err.message)) {
       return build(

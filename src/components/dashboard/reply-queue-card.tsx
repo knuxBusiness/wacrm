@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { CheckCircle2 } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -42,11 +42,22 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+            <Clock className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <CardTitle>{t('title')}</CardTitle>
+            <CardDescription>{t('description')}</CardDescription>
+          </div>
+        </div>
         <CardAction>
-          <Link href="/inbox?filter=waiting" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+          <Link
+            href="/inbox?filter=waiting"
+            className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'text-primary hover:text-primary')}
+          >
             {t('openInbox')}
+            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </CardAction>
       </CardHeader>
@@ -60,7 +71,7 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
         ) : data.attention.queue.length === 0 ? (
           <EmptyState icon={CheckCircle2} title={t('empty')} hint={t('emptyHint')} className="mx-2 flex-1" />
         ) : (
-          <ul className="space-y-0.5">
+          <ul className="space-y-1">
             {data.attention.queue.map((q) => {
               const waited = minutesBetween(q.waitingSince, now)
               const windowLeft = (new Date(q.windowClosesAt).getTime() - now) / 60_000
@@ -70,14 +81,16 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
                 <li key={q.conversationId}>
                   <Link
                     href={`/inbox?c=${q.conversationId}`}
-                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <Avatar>
                       {q.avatarUrl ? <AvatarImage src={q.avatarUrl} alt="" /> : null}
-                      <AvatarFallback className="text-xs">{initialsOf(name)}</AvatarFallback>
+                      <AvatarFallback className="bg-primary-soft text-xs font-semibold text-primary">
+                        {initialsOf(name)}
+                      </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{name}</p>
+                      <p className="truncate text-sm font-semibold text-foreground">{name}</p>
                       <p className="truncate text-xs text-muted-foreground">{q.preview || t('noPreview')}</p>
                       {windowLeft > 0 && windowLeft <= WINDOW_WARNING_MINUTES ? (
                         <Badge variant="outline" className="mt-1 border-status-serious/40 text-status-serious">
@@ -98,9 +111,9 @@ export function ReplyQueueCard({ data, now }: { data: DashboardOverview | null; 
                       >
                         {formatDuration(waited)}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
+                      <span className="mt-0.5 inline-block max-w-28 truncate rounded-md bg-muted/80 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                         {assignee ?? (q.assignedAgentId ? t('assigned') : t('unassigned'))}
-                      </p>
+                      </span>
                     </div>
                   </Link>
                 </li>
