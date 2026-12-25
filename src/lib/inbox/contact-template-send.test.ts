@@ -40,6 +40,20 @@ describe("contactTemplateSendBody", () => {
       contactTemplateSendBody("contact-1", TEMPLATE, { body: [] }),
     ).not.toHaveProperty("conversation_id");
   });
+
+  it("forwards a per-send headerMediaUrl override when supplied", () => {
+    expect(
+      contactTemplateSendBody("contact-1", TEMPLATE, {
+        body: ["Ana"],
+        headerMediaUrl: "https://cdn.example.com/custom.jpg",
+      }),
+    ).toMatchObject({
+      template_message_params: {
+        body: ["Ana"],
+        headerMediaUrl: "https://cdn.example.com/custom.jpg",
+      },
+    });
+  });
 });
 
 describe("sendContactTemplate", () => {

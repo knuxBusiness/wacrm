@@ -14,6 +14,7 @@ export function contactTemplateSendBody(
     template_message_params: {
       body: values.body,
       headerText: values.headerText,
+      ...(values.headerMediaUrl ? { headerMediaUrl: values.headerMediaUrl } : {}),
       buttonParams: values.buttonParams,
     },
     template_params: values.body,

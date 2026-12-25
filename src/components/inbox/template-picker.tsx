@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageTemplate } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -20,17 +21,29 @@ import {
   ChevronRight,
   LayoutTemplate,
   Loader2,
+  RotateCcw,
+  Upload,
 } from "lucide-react";
 import {
   extractTemplateVariables,
   extractVariableIndices,
 } from "@/lib/whatsapp/template-validators";
+import {
+  MEDIA_HEADER_SPECS,
+  isMediaHeaderKind,
+  type MediaHeaderKind,
+} from "@/lib/whatsapp/media-header-types";
+import {
+  MEDIA_MAX_BYTES_BY_KIND,
+  uploadAccountMedia,
+} from "@/lib/storage/upload-media";
 import { WhatsAppTemplateLivePreview } from "@/components/whatsapp/template-live-preview";
 import { useTranslations } from "next-intl";
 
 export interface TemplateSendValues {
   body: string[];
   headerText?: string;
+  headerMediaUrl?: string;
   buttonParams?: Record<number, string>;
 }
 
@@ -79,12 +92,16 @@ export function TemplatePicker({
   onSelect,
 }: TemplatePickerProps) {
   const t = useTranslations("Inbox.templatePicker");
+  const tTpl = useTranslations("Settings.templates");
 
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<MessageTemplate | null>(null);
   const [params, setParams] = useState<string[]>([]);
   const [headerText, setHeaderText] = useState<string>("");
+  const [headerMediaUrl, setHeaderMediaUrl] = useState<string>("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const mediaFileRef = useRef<HTMLInputElement>(null);
   const [buttonParams, setButtonParams] = useState<Record<number, string>>({});
 
   useEffect(() => {
@@ -135,6 +152,8 @@ export function TemplatePicker({
     setSelected(null);
     setParams([]);
     setHeaderText("");
+    setHeaderMediaUrl("");
+    setUploadingMedia(false);
     setButtonParams({});
   }
 
@@ -145,7 +164,9 @@ export function TemplatePicker({
 
   function pickTemplate(template: MessageTemplate) {
     const slots = collectVariableSlots(template);
+    const hasMediaHeader = isMediaHeaderKind(template.header_type);
     const noInputsNeeded =
+      !hasMediaHeader &&
       slots.bodyVars.length === 0 &&
       slots.headerVar === null &&
       slots.urlButtonSlots.length === 0;
@@ -157,13 +178,61 @@ export function TemplatePicker({
     setSelected(template);
     setParams(new Array(slots.bodyVars.length).fill(""));
     setHeaderText("");
+    setHeaderMediaUrl(template.header_media_url ?? "");
     setButtonParams({});
+  }
+
+  const mediaHeaderKind: MediaHeaderKind | null =
+    selected && isMediaHeaderKind(selected.header_type)
+      ? selected.header_type
+      : null;
+
+  const uploadLabelKey = {
+    image: "uploadImage",
+    video: "uploadVideo",
+    document: "uploadDocument",
+  } as const;
+  const invalidTypeKey = {
+    image: "toastInvalidImage",
+    video: "toastInvalidVideo",
+    document: "toastInvalidDocument",
+  } as const;
+
+  async function handleMediaUpload(file: File, kind: MediaHeaderKind) {
+    if (!MEDIA_HEADER_SPECS[kind].mimeTypes.includes(file.type)) {
+      toast.error(tTpl(invalidTypeKey[kind]));
+      return;
+    }
+    const maxBytes = MEDIA_MAX_BYTES_BY_KIND[kind];
+    if (file.size > maxBytes) {
+      toast.error(
+        tTpl("toastMediaTooLarge", {
+          size: (file.size / 1024 / 1024).toFixed(1),
+          max: Math.round(maxBytes / 1024 / 1024),
+        }),
+      );
+      return;
+    }
+    setUploadingMedia(true);
+    try {
+      const { mediaUrl } = await uploadAccountMedia("chat-media", file);
+      setHeaderMediaUrl(mediaUrl);
+      toast.success(tTpl("toastUploadSuccess"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tTpl("toastUploadFailed"));
+    } finally {
+      setUploadingMedia(false);
+    }
   }
 
   function confirm() {
     if (!selected) return;
     const values: TemplateSendValues = { body: params };
     if (headerText.trim()) values.headerText = headerText.trim();
+    const trimmedMedia = headerMediaUrl.trim();
+    if (mediaHeaderKind && trimmedMedia && trimmedMedia !== (selected.header_media_url ?? "")) {
+      values.headerMediaUrl = trimmedMedia;
+    }
     if (Object.keys(buttonParams).length > 0) {
       values.buttonParams = Object.fromEntries(
         Object.entries(buttonParams).map(([k, v]) => [Number(k), v.trim()]),
@@ -180,6 +249,10 @@ export function TemplatePicker({
   const canConfirm =
     !!selected &&
     !!slots &&
+    !uploadingMedia &&
+    (mediaHeaderKind === null ||
+      headerMediaUrl.trim().length > 0 ||
+      Boolean(selected.header_media_url)) &&
     slots.bodyVars.every((_, i) => (params[i] ?? "").trim().length > 0) &&
     (slots.headerVar === null || headerText.trim().length > 0) &&
     slots.urlButtonSlots.every(
@@ -256,6 +329,62 @@ export function TemplatePicker({
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_310px] md:items-start">
             <div className="space-y-3 min-w-0">
+              {mediaHeaderKind && (
+                <div className="space-y-2 rounded-xl border border-border/80 bg-muted/35 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs text-popover-foreground">
+                      {tTpl("header")} ({mediaHeaderKind})
+                    </Label>
+                    {selected?.header_media_url &&
+                      headerMediaUrl.trim() !== selected.header_media_url && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHeaderMediaUrl(selected.header_media_url ?? "")
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                        >
+                          <RotateCcw className="size-3" />
+                          {t("back")}
+                        </button>
+                      )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={mediaFileRef}
+                      type="file"
+                      accept={MEDIA_HEADER_SPECS[mediaHeaderKind].mimeTypes.join(",")}
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleMediaUpload(f, mediaHeaderKind);
+                        e.target.value = "";
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingMedia}
+                      onClick={() => mediaFileRef.current?.click()}
+                    >
+                      {uploadingMedia ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="size-3.5" />
+                      )}
+                      {tTpl(uploadLabelKey[mediaHeaderKind])}
+                    </Button>
+                  </div>
+                  <Input
+                    value={headerMediaUrl}
+                    onChange={(e) => setHeaderMediaUrl(e.target.value)}
+                    placeholder={tTpl("mediaUrlPlaceholder", {
+                      format: mediaHeaderKind,
+                    })}
+                  />
+                </div>
+              )}
               {slots?.headerVar && (
                 <div className="space-y-1">
                   <Label className="text-xs text-popover-foreground">
@@ -310,7 +439,9 @@ export function TemplatePicker({
               language={selected.language}
               headerType={selected.header_type ?? "none"}
               headerText={selected.header_content}
-              headerMediaUrl={selected.header_media_url}
+              headerMediaUrl={
+                headerMediaUrl.trim() || selected.header_media_url
+              }
               headerSamples={headerText.trim() ? [headerText.trim()] : []}
               bodyText={selected.body_text}
               bodySamples={params}
