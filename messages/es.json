@@ -2772,6 +2772,8 @@
       "nameRequired": "El nombre de la plantilla es obligatorio.",
       "nameInvalid": "El nombre de la plantilla solo puede usar letras minúsculas, dígitos y guiones bajos (1-512 caracteres).",
       "bodyNotContiguous": "Las variables del cuerpo deben ser consecutivas a partir de {first}; se encontraron: {found}.",
+      "mixedVariableFormats": "No se pueden mezclar variables numeradas ({first}) y variables con nombre en la misma plantilla.",
+      "namedVariableInvalid": "La variable con nombre {var} solo puede usar letras minúsculas, dígitos y guiones bajos.",
       "bodyRequired": "El texto del cuerpo es obligatorio.",
       "bodyTooLong": "El texto del cuerpo supera los {max} caracteres (tiene {got}).",
       "footerTooLong": "El texto del pie supera los {max} caracteres (tiene {got}).",

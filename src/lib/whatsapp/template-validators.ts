@@ -100,6 +100,32 @@ export function isNamedVariable(key: string): boolean {
   return !/^\d+$/.test(key);
 }
 
+function validateNamedOrPositionalKeys(text: string): {
+  indices: number[];
+  vars: string[];
+} {
+  const rawKeys = new Set<string>();
+  for (const m of text.matchAll(/\{\{([A-Za-z0-9_]+)\}\}/g)) rawKeys.add(m[1]);
+  const numeric: string[] = [];
+  const named: string[] = [];
+  for (const k of rawKeys) {
+    if (/^\d+$/.test(k)) numeric.push(k);
+    else named.push(k);
+  }
+  if (numeric.length > 0 && named.length > 0) {
+    throw new Error(t('mixedVariableFormats', { first: '{{1}}' }));
+  }
+  for (const k of named) {
+    if (!/^[a-z0-9_]+$/.test(k)) {
+      throw new Error(t('namedVariableInvalid', { var: `{{${k}}}` }));
+    }
+  }
+  return {
+    indices: extractVariableIndices(text),
+    vars: extractTemplateVariables(text),
+  };
+}
+
 /**
  * Meta requires contiguous, 1-indexed variables. `{{1}} {{3}}` is
  * invalid — it must be `{{1}} {{2}}`.
@@ -124,7 +150,7 @@ export function validateBody(bodyText: string): number[] {
       t('bodyTooLong', { max: TEMPLATE_LIMITS.bodyMaxLength, got: bodyText.length }),
     );
   }
-  const indices = extractVariableIndices(bodyText);
+  const { indices } = validateNamedOrPositionalKeys(bodyText);
   assertBodyContiguous(indices);
   return indices;
 }
@@ -136,7 +162,7 @@ export function validateFooter(footerText: string | undefined): void {
       t('footerTooLong', { max: TEMPLATE_LIMITS.footerMaxLength, got: footerText.length }),
     );
   }
-  if (extractVariableIndices(footerText).length > 0) {
+  if (extractTemplateVariables(footerText).length > 0) {
     throw new Error(t('footerNoVariables', { placeholder: '{{N}}' }));
   }
 }
@@ -167,16 +193,16 @@ export function validateHeader(
         }),
       );
     }
-    const indices = extractVariableIndices(header_content);
-    if (indices.length > 1) {
+    const { indices, vars } = validateNamedOrPositionalKeys(header_content);
+    if (vars.length > 1) {
       throw new Error(
-        t('headerTooManyVariables', { count: indices.length }),
+        t('headerTooManyVariables', { count: vars.length }),
       );
     }
     if (indices.length === 1 && indices[0] !== 1) {
       throw new Error(t('headerVariableMustBeFirst', { var: '{{1}}' }));
     }
-    return { variableCount: indices.length };
+    return { variableCount: vars.length };
   }
 
   // image / video / document need either a public URL or a Resumable
@@ -365,10 +391,19 @@ export function validateTemplatePayload(payload: TemplatePayload): {
   if (!payload.language?.trim()) {
     throw new Error(t('languageRequired'));
   }
-  const bodyVars = validateBody(payload.body_text);
+  validateBody(payload.body_text);
   validateFooter(payload.footer_text);
   const headerResult = validateHeader(payload);
   validateButtons(payload.buttons);
+  const bodyVars = extractTemplateVariables(payload.body_text);
+  const headerVars =
+    payload.header_type === 'text' && payload.header_content
+      ? extractTemplateVariables(payload.header_content)
+      : [];
+  const allVars = [...bodyVars, ...headerVars];
+  if (allVars.some(isNamedVariable) && allVars.some((k) => !isNamedVariable(k))) {
+    throw new Error(t('mixedVariableFormats', { first: '{{1}}' }));
+  }
   validateSampleValues(payload, bodyVars.length, headerResult.variableCount);
   return {
     bodyVarCount: bodyVars.length,

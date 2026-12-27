@@ -2772,6 +2772,8 @@
       "nameRequired": "O nome do modelo é obrigatório.",
       "nameInvalid": "O nome do modelo deve usar apenas letras minúsculas, dígitos e sublinhados (1-512 caracteres).",
       "bodyNotContiguous": "As variáveis do corpo devem ser sequenciais começando em {first} — encontradas: {found}.",
+      "mixedVariableFormats": "Não é possível misturar variáveis numeradas ({first}) e nomeadas no mesmo modelo.",
+      "namedVariableInvalid": "A variável nomeada {var} deve usar apenas letras minúsculas, dígitos e sublinhados.",
       "bodyRequired": "O texto do corpo é obrigatório.",
       "bodyTooLong": "O texto do corpo excede {max} caracteres (tem {got}).",
       "footerTooLong": "O texto do rodapé excede {max} caracteres (tem {got}).",

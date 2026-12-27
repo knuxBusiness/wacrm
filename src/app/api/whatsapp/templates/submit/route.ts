@@ -14,6 +14,7 @@ import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components'
 import { ensureMediaHeaderHandle } from '@/lib/whatsapp/template-header-handle'
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
 import {
+  formatMetaRouteError,
   isTemplatesDryRun,
   loadWabaCredentials,
   readTemplatePayload,
@@ -202,7 +203,7 @@ export async function POST(request: Request) {
         metaTemplateId = meta.id
         metaStatus = meta.status
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaSubmitFailed')
+        const message = formatMetaRouteError(e, t('templates.metaSubmitFailed'))
         // Persist the failure so the user can retry; row stays DRAFT
         // until they fix and re-submit.
         await saveTemplateRow(

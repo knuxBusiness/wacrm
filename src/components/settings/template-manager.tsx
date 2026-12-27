@@ -58,7 +58,9 @@ import type {
 } from '@/types';
 import { templateStatusConfig } from '@/lib/template-status';
 import {
+  extractTemplateVariables,
   extractVariableIndices,
+  isNamedVariable,
   TEMPLATE_LIMITS,
 } from '@/lib/whatsapp/template-validators';
 
@@ -170,17 +172,21 @@ export function TemplateManager() {
   const headerFileRef = useRef<HTMLInputElement>(null);
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Body variable indices — `[1, 2, 3]` for "{{1}} {{2}} {{3}}". We
-  // re-run the extractor on every render to keep the sample-value rows
-  // in sync with what the user typed.
-  const bodyVarCount = useMemo(
-    () => extractVariableIndices(form.body_text).length,
+  // Body variable keys — `['1', '2']` for "{{1}} {{2}}" or sorted named keys
+  // `['appointment_date', 'user_name']` for NAMED Meta templates.
+  const bodyVars = useMemo(
+    () => extractTemplateVariables(form.body_text),
     [form.body_text],
+  );
+  const bodyVarCount = bodyVars.length;
+  const hasNamedBodyVars = useMemo(
+    () => bodyVars.some(isNamedVariable),
+    [bodyVars],
   );
   const headerVarCount = useMemo(
     () =>
       form.header_format === 'text'
-        ? extractVariableIndices(form.header_content).length
+        ? extractTemplateVariables(form.header_content).length
         : 0,
     [form.header_format, form.header_content],
   );
@@ -965,16 +971,18 @@ export function TemplateManager() {
               <div className="flex items-center justify-between gap-2">
                 <Label className="text-muted-foreground">{t('bodyText')}</Label>
                 <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={insertNextBodyVariable}
-                    className="h-6 text-[11px]"
-                  >
-                    <Plus className="size-3" />
-                    {`{{${(extractVariableIndices(form.body_text).slice(-1)[0] ?? 0) + 1}}}`}
-                  </Button>
+                  {!hasNamedBodyVars && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={insertNextBodyVariable}
+                      className="h-6 text-[11px]"
+                    >
+                      <Plus className="size-3" />
+                      {`{{${(extractVariableIndices(form.body_text).slice(-1)[0] ?? 0) + 1}}}`}
+                    </Button>
+                  )}
                   <span className="text-[11px] text-muted-foreground tabular-nums">
                     {form.body_text.length}/{TEMPLATE_LIMITS.bodyMaxLength}
                   </span>
@@ -1002,12 +1010,13 @@ export function TemplateManager() {
                   </Label>
                   {form.body_samples.map((val, i) => {
                     const inputId = `template-body-sample-${i}`;
+                    const labelToken = `{{${bodyVars[i] ?? String(i + 1)}}}`;
                     return (
                       <Input
                         key={i}
                         id={inputId}
-                        aria-label={t('sampleAria', { var: `{{${i + 1}}}` })}
-                        placeholder={t('samplePlaceholder', { var: `{{${i + 1}}}` })}
+                        aria-label={t('sampleAria', { var: labelToken })}
+                        placeholder={t('samplePlaceholder', { var: labelToken })}
                         value={val}
                         onChange={(e) => {
                           const next = [...form.body_samples];

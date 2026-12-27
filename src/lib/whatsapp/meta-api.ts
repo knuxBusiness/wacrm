@@ -45,6 +45,8 @@ interface MetaErrorResponse {
     error_subcode?: number
     type?: string
     fbtrace_id?: string
+    error_user_title?: string
+    error_user_msg?: string
     /** WhatsApp-specific envelope — `details` is the human-readable part. */
     error_data?: { messaging_product?: string; details?: string }
   }
@@ -111,7 +113,7 @@ async function readMetaError(response: Response, fallback: string): Promise<Meta
     type: envelope?.type ?? null,
     fbtraceId: envelope?.fbtrace_id ?? null,
     httpStatus: response.status,
-    details: envelope?.error_data?.details ?? null,
+    details: envelope?.error_data?.details ?? envelope?.error_user_msg ?? null,
   })
 }
 
@@ -555,6 +557,7 @@ import {
   buildSendComponents,
   type SendTimeParams,
 } from './template-send-builder'
+import { templateBodyParams } from './template-body'
 
 async function resolveTemplateHeaderLink(
   template: MessageTemplate,
@@ -636,9 +639,10 @@ export async function sendTemplateMessage(
     const components = buildSendComponents(template, {
       // Legacy callers pass body values in `params`; fold them into
       // `messageParams.body` so the new path covers them too.
-      body: messageParams?.body ?? params,
+      body: templateBodyParams(params, messageParams, template.body_text),
       headerText: messageParams?.headerText,
       headerMediaUrl: await resolveTemplateHeaderLink(template, messageParams, accountId),
+      headerFilename: messageParams?.headerFilename,
       headerMediaId: messageParams?.headerMediaId,
       buttonParams: messageParams?.buttonParams,
     })

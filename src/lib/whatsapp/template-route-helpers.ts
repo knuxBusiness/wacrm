@@ -75,6 +75,21 @@ export function templatePayloadColumns(payload: TemplatePayload) {
   };
 }
 
+export function formatMetaRouteError(error: unknown, fallback: string): string {
+  const base = error instanceof Error ? error.message : fallback;
+  const details =
+    error &&
+    typeof error === 'object' &&
+    'details' in error &&
+    typeof (error as { details?: unknown }).details === 'string'
+      ? (error as { details: string }).details.trim()
+      : '';
+  if (details && !base.includes(details)) {
+    return `${base}: ${details}`;
+  }
+  return base;
+}
+
 /** WABA id + decrypted token from whatsapp_config (400 if missing). */
 export async function loadWabaCredentials(
   supabase: SupabaseClient,

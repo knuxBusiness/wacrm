@@ -10,8 +10,17 @@
  *   https://developers.facebook.com/docs/whatsapp/business-management-api/message-templates/components
  */
 
-import type { TemplatePayload } from './template-validators';
+import {
+  extractTemplateVariables,
+  isNamedVariable,
+  type TemplatePayload,
+} from './template-validators';
 import type { TemplateButton } from '@/types';
+
+export interface NamedParamExample {
+  param_name: string;
+  example: string;
+}
 
 export interface MetaComponent {
   type: 'HEADER' | 'BODY' | 'FOOTER' | 'BUTTONS';
@@ -20,9 +29,11 @@ export interface MetaComponent {
   buttons?: MetaButtonPayload[];
   example?: {
     header_text?: string[];
+    header_text_named_params?: NamedParamExample[];
     header_url?: string[];
     header_handle?: string[];
     body_text?: string[][];
+    body_text_named_params?: NamedParamExample[];
   };
 }
 
@@ -40,13 +51,24 @@ function buildHeaderComponent(payload: TemplatePayload): MetaComponent | null {
 
   if (header_type === 'text') {
     const headerSample = payload.sample_values?.header;
+    const headerVars = extractTemplateVariables(header_content ?? '');
+    const isNamedHeader = headerVars.some(isNamedVariable);
     const component: MetaComponent = {
       type: 'HEADER',
       format: 'TEXT',
       text: header_content,
     };
     if (headerSample && headerSample.length > 0) {
-      component.example = { header_text: headerSample };
+      if (isNamedHeader) {
+        component.example = {
+          header_text_named_params: headerVars.map((param_name, i) => ({
+            param_name,
+            example: headerSample[i] ?? '',
+          })),
+        };
+      } else {
+        component.example = { header_text: headerSample };
+      }
     }
     return component;
   }
@@ -72,11 +94,22 @@ function buildBodyComponent(payload: TemplatePayload): MetaComponent {
     text: payload.body_text,
   };
   const bodySample = payload.sample_values?.body;
+  const bodyVars = extractTemplateVariables(payload.body_text);
+  const isNamedBody = bodyVars.some(isNamedVariable);
   if (bodySample && bodySample.length > 0) {
-    // Meta expects body_text as a 2D array — outer is "examples",
-    // inner is the values for each variable. We submit a single
-    // example row.
-    component.example = { body_text: [bodySample] };
+    if (isNamedBody) {
+      component.example = {
+        body_text_named_params: bodyVars.map((param_name, i) => ({
+          param_name,
+          example: bodySample[i] ?? '',
+        })),
+      };
+    } else {
+      // Meta expects body_text as a 2D array — outer is "examples",
+      // inner is the values for each variable. We submit a single
+      // example row.
+      component.example = { body_text: [bodySample] };
+    }
   }
   return component;
 }
@@ -118,6 +151,7 @@ export interface MetaTemplateSubmitPayload {
   name: string;
   category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
   language: string;
+  parameter_format?: 'NAMED' | 'POSITIONAL';
   components: MetaComponent[];
 }
 
@@ -146,10 +180,16 @@ export function buildMetaTemplatePayload(
   const buttons = buildButtonsComponent(payload);
   if (buttons) components.push(buttons);
 
+  const usesNamedParams =
+    extractTemplateVariables(payload.body_text).some(isNamedVariable) ||
+    (payload.header_type === 'text' &&
+      extractTemplateVariables(payload.header_content ?? '').some(isNamedVariable));
+
   return {
     name: payload.name,
     category: CATEGORY_TO_META[payload.category],
     language: payload.language,
+    ...(usesNamedParams ? { parameter_format: 'NAMED' as const } : {}),
     components,
   };
 }

@@ -2772,6 +2772,8 @@
       "nameRequired": "Template name is required.",
       "nameInvalid": "Template name must use only lowercase letters, digits, and underscores (1-512 chars).",
       "bodyNotContiguous": "Body variables must be contiguous starting at {first} — found {found}.",
+      "mixedVariableFormats": "Cannot mix numbered ({first}) and named variables in the same template.",
+      "namedVariableInvalid": "Named variable {var} must use only lowercase letters, digits, and underscores.",
       "bodyRequired": "Body text is required.",
       "bodyTooLong": "Body text exceeds {max} chars (got {got}).",
       "footerTooLong": "Footer text exceeds {max} chars (got {got}).",

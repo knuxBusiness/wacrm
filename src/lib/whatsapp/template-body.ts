@@ -35,27 +35,54 @@ export function renderTemplateBody(body: string, params: string[]): string {
   });
 }
 
+function resolveParamList(
+  value: unknown,
+  bodyText?: string | null
+): string[] | null {
+  if (Array.isArray(value)) {
+    const out = value.filter((v): v is string => typeof v === 'string');
+    return out;
+  }
+  if (value && typeof value === 'object' && bodyText) {
+    const map = value as Record<string, unknown>;
+    const keys = extractTemplateVariables(bodyText);
+    return keys.map((k) => (map[k] != null ? String(map[k]) : ''));
+  }
+  return null;
+}
+
 /**
  * Positional body values out of either param shape a caller may send:
- * the structured `{ body: [...] }` object the composer posts, or the
- * legacy flat array. Structured wins — `sendTemplateMessage` merges
+ * the structured `{ body: [...] | Record<string, string> }` object, or
+ * the legacy flat array. Structured wins — `sendTemplateMessage` merges
  * them the same way, so what we render matches what Meta is sent.
  */
 export function templateBodyParams(
-  templateParams?: string[] | null,
-  templateMessageParams?: unknown
+  templateParams?: string[] | Record<string, string> | null,
+  templateMessageParams?: unknown,
+  bodyText?: string | null
 ): string[] {
-  const structured =
-    templateMessageParams &&
-    typeof templateMessageParams === 'object' &&
-    Array.isArray((templateMessageParams as { body?: unknown }).body)
-      ? ((templateMessageParams as { body: unknown[] }).body.filter(
-          (v): v is string => typeof v === 'string'
-        ) as string[])
+  const structuredBody =
+    templateMessageParams && typeof templateMessageParams === 'object'
+      ? resolveParamList(
+          (templateMessageParams as { body?: unknown }).body,
+          bodyText
+        )
       : null;
 
-  if (structured && structured.length > 0) return structured;
-  return Array.isArray(templateParams) ? templateParams : [];
+  if (
+    structuredBody &&
+    (structuredBody.length > 0 ||
+      (templateMessageParams as { body?: unknown })?.body !== undefined)
+  ) {
+    if (
+      structuredBody.length > 0 ||
+      !Array.isArray((templateMessageParams as { body?: unknown })?.body)
+    ) {
+      return structuredBody;
+    }
+  }
+  return resolveParamList(templateParams, bodyText) ?? [];
 }
 
 /** `en_US` → `en`; used to match a request against a synced row. */

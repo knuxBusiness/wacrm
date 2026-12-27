@@ -99,6 +99,25 @@ describe('templateBodyParams', () => {
   it('drops non-string entries from the structured body', () => {
     expect(templateBodyParams([], { body: ['ok', 7, null] })).toEqual(['ok']);
   });
+
+  it('resolves named-variable maps in extractTemplateVariables order when bodyText is provided', () => {
+    const bodyText =
+      'Hello {{user_name}}, test {{test_name}} on {{appointment_date}} at {{lab_name}}.';
+    expect(
+      templateBodyParams(
+        undefined,
+        {
+          body: {
+            user_name: 'Bapun',
+            test_name: 'CBC',
+            appointment_date: '28 Dec, 10:00 AM',
+            lab_name: 'Apollo Diagnostics',
+          },
+        },
+        bodyText
+      )
+    ).toEqual(['28 Dec, 10:00 AM', 'Apollo Diagnostics', 'CBC', 'Bapun']);
+  });
 });
 
 describe('resolveTemplateRow', () => {

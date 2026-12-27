@@ -343,6 +343,20 @@ export async function sendMessageToConversation(
     sendLanguage = resolved.language;
   }
 
+  const resolvedTemplateParams =
+    messageType === 'template' &&
+    filename &&
+    (!templateMessageParams ||
+      typeof templateMessageParams !== 'object' ||
+      !(templateMessageParams as { headerFilename?: unknown }).headerFilename)
+      ? {
+          ...(templateMessageParams && typeof templateMessageParams === 'object'
+            ? (templateMessageParams as Record<string, unknown>)
+            : {}),
+          headerFilename: filename,
+        }
+      : templateMessageParams;
+
   const attempt = async (phone: string): Promise<string> => {
     if (messageType === 'template') {
       const result = await sendTemplateMessage({
@@ -353,7 +367,7 @@ export async function sendMessageToConversation(
         templateName: templateName!,
         language: sendLanguage,
         template: templateRow ?? undefined,
-        messageParams: templateMessageParams ?? undefined,
+        messageParams: resolvedTemplateParams ?? undefined,
         params: templateParams || [],
         contextMessageId,
       });
@@ -475,7 +489,11 @@ export async function sendMessageToConversation(
       : messageType === 'template'
         ? templateContentText(
             templateRow,
-            templateBodyParams(templateParams, templateMessageParams),
+            templateBodyParams(
+              templateParams,
+              resolvedTemplateParams,
+              templateRow?.body_text
+            ),
             contentText
           )
         : (contentText ?? null);

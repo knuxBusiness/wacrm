@@ -6,6 +6,7 @@ import {
 } from '@/lib/auth/account'
 import { metaApiBase } from '@/lib/whatsapp/meta-version'
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
+import { extractTemplateVariables } from '@/lib/whatsapp/template-validators'
 import type { TemplateButton, TemplateSampleValues } from '@/types'
 import {
   loadWabaCredentials,
@@ -38,6 +39,11 @@ interface MetaButton {
   example?: string[] | string
 }
 
+interface NamedParamExample {
+  param_name?: string
+  example?: string
+}
+
 interface MetaTemplateComponent {
   type: string
   text?: string
@@ -45,8 +51,10 @@ interface MetaTemplateComponent {
   buttons?: MetaButton[]
   example?: {
     header_text?: string[]
+    header_text_named_params?: NamedParamExample[]
     header_handle?: string[]
     body_text?: string[][]
+    body_text_named_params?: NamedParamExample[]
   }
 }
 
@@ -117,14 +125,36 @@ function parseButtons(metaButtons: MetaButton[] | undefined): TemplateButton[] {
   return out
 }
 
+function alignNamedSamples(
+  text: string | undefined,
+  namedParams: NamedParamExample[] | undefined,
+): string[] | undefined {
+  if (!namedParams?.length) return undefined
+  const byName = new Map<string, string>()
+  for (const p of namedParams) {
+    if (p.param_name) byName.set(p.param_name, p.example ?? '')
+  }
+  const keys = text ? extractTemplateVariables(text) : []
+  if (keys.length > 0) {
+    return keys.map((k) => byName.get(k) ?? '')
+  }
+  return namedParams.map((p) => p.example ?? '')
+}
+
 function extractSampleValues(
   body: MetaTemplateComponent | undefined,
   header: MetaTemplateComponent | undefined,
 ): TemplateSampleValues | null {
-  // Meta returns body_text as a 2D array — one row per example set.
-  // We take the first row (most templates have exactly one).
-  const bodySample = body?.example?.body_text?.[0]
-  const headerSample = header?.example?.header_text
+  // Meta returns positional examples as body_text[0] / header_text and
+  // NAMED-parameter examples as *_named_params ([{ param_name, example }]).
+  // Store named samples in extractTemplateVariables order so live preview,
+  // edit form inputs, and Meta component builders align 1:1.
+  const bodySample =
+    body?.example?.body_text?.[0] ??
+    alignNamedSamples(body?.text, body?.example?.body_text_named_params)
+  const headerSample =
+    header?.example?.header_text ??
+    alignNamedSamples(header?.text, header?.example?.header_text_named_params)
   if (!bodySample?.length && !headerSample?.length) return null
   const sv: TemplateSampleValues = {}
   if (bodySample?.length) sv.body = bodySample

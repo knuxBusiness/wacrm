@@ -30,6 +30,23 @@ describe('buildMetaTemplatePayload', () => {
     });
     const body = payload.components.find((c) => c.type === 'BODY');
     expect(body?.example?.body_text).toEqual([['John', 'ORD-42']]);
+    expect(payload.parameter_format).toBeUndefined();
+  });
+
+  it('emits NAMED parameter_format and body_text_named_params for named variables', () => {
+    const payload = buildMetaTemplatePayload({
+      ...base,
+      body_text: 'Hello {{user_name}}, test {{test_name}}.',
+      sample_values: { body: ['CBC', 'Bapun'] },
+    });
+    expect(payload.parameter_format).toBe('NAMED');
+    const body = payload.components.find((c) => c.type === 'BODY');
+    expect(body?.example).toEqual({
+      body_text_named_params: [
+        { param_name: 'test_name', example: 'CBC' },
+        { param_name: 'user_name', example: 'Bapun' },
+      ],
+    });
   });
 
   it('emits TEXT header in canonical first position', () => {

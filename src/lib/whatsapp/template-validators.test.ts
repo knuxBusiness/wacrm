@@ -291,6 +291,37 @@ describe('validateTemplatePayload — integration', () => {
       }),
     ).toThrow(/exactly 1 sample/);
   });
+  it('validates named body variables and requires matching sample count', () => {
+    expect(
+      validateTemplatePayload({
+        ...baseValid,
+        body_text: 'Hello {{user_name}}, test {{test_name}}.',
+        sample_values: { body: ['CBC', 'Bapun'] },
+      }),
+    ).toEqual({ bodyVarCount: 2, headerVarCount: 0 });
+    expect(() =>
+      validateTemplatePayload({
+        ...baseValid,
+        body_text: 'Hello {{user_name}}, test {{test_name}}.',
+      }),
+    ).toThrow(/exactly 2 sample/);
+  });
+  it('rejects mixing numbered and named variables or uppercase named keys', () => {
+    expect(() =>
+      validateTemplatePayload({
+        ...baseValid,
+        body_text: 'Hi {{1}} and {{user_name}}',
+        sample_values: { body: ['a', 'b'] },
+      }),
+    ).toThrow(/mix/i);
+    expect(() =>
+      validateTemplatePayload({
+        ...baseValid,
+        body_text: 'Hi {{User_Name}}',
+        sample_values: { body: ['Bapun'] },
+      }),
+    ).toThrow(/lowercase/i);
+  });
 });
 
 describe('extractTemplateVariables', () => {

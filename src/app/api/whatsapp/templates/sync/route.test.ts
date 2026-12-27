@@ -148,4 +148,46 @@ describe('POST /api/whatsapp/templates/sync', () => {
     expect(body).toMatchObject({ success: true, updated: 1, errors: [] })
     expect(templateUpdates[0].id).toBe('newest')
   })
+
+  it('extracts body_text_named_params in extractTemplateVariables order', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            data: [
+              {
+                id: 'meta-named',
+                name: 'appointment_confirmation',
+                language: 'en_US',
+                status: 'APPROVED',
+                category: 'UTILITY',
+                components: [
+                  {
+                    type: 'BODY',
+                    text: 'Hello {{user_name}}, test {{test_name}}',
+                    example: {
+                      body_text_named_params: [
+                        { param_name: 'user_name', example: 'Bapun' },
+                        { param_name: 'test_name', example: 'CBC' },
+                      ],
+                    },
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+
+    const res = await POST()
+    const body = await res.json()
+
+    expect(body).toMatchObject({ success: true, inserted: 1 })
+    expect(templateInserts[0].sample_values).toEqual({
+      body: ['CBC', 'Bapun'],
+    })
+  })
 })

@@ -116,6 +116,28 @@ describe('buildSendComponents — header', () => {
     });
   });
 
+  it('attaches headerFilename on document headers when supplied', () => {
+    const components = buildSendComponents(
+      row({
+        header_type: 'document',
+        header_media_url: 'https://example.com/signed.pdf',
+      }),
+      { headerFilename: 'Report_1234.pdf' },
+    );
+    expect(components[0]).toEqual({
+      type: 'header',
+      parameters: [
+        {
+          type: 'document',
+          document: {
+            link: 'https://example.com/signed.pdf',
+            filename: 'Report_1234.pdf',
+          },
+        },
+      ],
+    });
+  });
+
   it('does NOT use the resumable header_handle at send — falls back to the stored link', () => {
     // header_handle is a template-CREATION sample handle, invalid as a
     // send-time media id. The send must use the public link instead.

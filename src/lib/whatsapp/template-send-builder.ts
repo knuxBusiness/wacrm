@@ -53,6 +53,8 @@ export interface SendTimeParams {
   headerText?: string;
   /** Override the template's static media URL for this send. */
   headerMediaUrl?: string;
+  /** Filename shown by WhatsApp for a document-header template. */
+  headerFilename?: string;
   /** Alternative: send the media by Meta media id (from prior upload). */
   headerMediaId?: string;
   /**
@@ -124,6 +126,10 @@ function buildHeaderComponent(
     );
   }
   const mediaPayload: { link?: string; id?: string } = id ? { id } : { link };
+  const docPayload: { link?: string; id?: string; filename?: string } =
+    params.headerFilename
+      ? { ...mediaPayload, filename: params.headerFilename }
+      : mediaPayload;
   return {
     type: 'header',
     parameters: [
@@ -131,7 +137,7 @@ function buildHeaderComponent(
         ? { type: 'image', image: mediaPayload }
         : headerType === 'video'
           ? { type: 'video', video: mediaPayload }
-          : { type: 'document', document: mediaPayload },
+          : { type: 'document', document: docPayload },
     ],
   };
 }

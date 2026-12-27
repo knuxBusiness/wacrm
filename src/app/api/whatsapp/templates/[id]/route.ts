@@ -15,6 +15,7 @@ import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components'
 import { ensureMediaHeaderHandle } from '@/lib/whatsapp/template-header-handle'
 import { canEditTemplateCategory } from '@/lib/whatsapp/template-category-edit'
 import {
+  formatMetaRouteError,
   isTemplatesDryRun as isDryRun,
   readTemplatePayload,
   requireTemplateAdmin,
@@ -179,7 +180,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
           category: categoryChanged ? metaPayload.category : undefined,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaEditFailed')
+        const message = formatMetaRouteError(e, t('templates.metaEditFailed'))
         await supabase
           .from('message_templates')
           .update({
